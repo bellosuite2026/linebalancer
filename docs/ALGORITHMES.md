@@ -16,6 +16,7 @@ Tests : `tests/test_algorithms.py`. Exemples : `data/samples/multi/` et `data/sa
 | `GET /v1/algorithms` | catalogue : `name`, `label`, `description`, `problem_type`, `sectors`, `method`, `params` (nom, type, défaut, bornes, choix), `extra_input`, `textile_constraints`, `deterministic`, `available` |
 | `POST /v1/algorithms/run` | `{algorithm, problem, params}` → `{algorithm, result: ResultOut, extra}`. `problem` = gamme au format `ProblemIn` ; les champs en plus de l'application Flutter sont lus : `variants`, `operations[].variant_times`, `mixed_model_mode` (`average`/`variant`), `variant_tolerance`, `operations[].side` |
 | `POST /v1/balance` | nouveaux champs **facultatifs** `algorithm` et `params` ; absents = comportement historique (`solver`) |
+| `POST /v1/orgs/{org}/runs` | (historique de l'atelier, lot P2-c) champs **facultatifs** `algorithm` et `params` (kind=`balance` seulement) : enregistrés dans la colonne JSON `params` du calcul (`params.algorithm`, `params.algorithm_params`, sans migration), la réponse renvoie aussi `algorithm` ; le résultat stocké ajoute `result.algorithm` et `result.extra`. La gamme brute (variantes, côtés) est lue comme pour `/v1/algorithms/run`. Absents = comportement historique |
 
 `/health` et `/v1/solvers` ne changent pas (toujours `cp_sat`, `rpw`). La limite de temps de chaque
 algorithme est plafonnée par `TLB_SYNC_TIME_LIMIT` (15 s) en synchrone et `TLB_JOB_TIME_LIMIT` en file.
@@ -186,6 +187,7 @@ Lecture :
 
 ## Limites
 
+- Calcul enregistré avec `algorithm` à partir d'un `problem_id` : la gamme stockée ne garde que les champs `ProblemIn` (pas de variantes ni de côtés) ; l'application envoie donc la gamme complète.
 - Modèles CP-SAT du catalogue sans postes multi-machines ni compétences dans le modèle (voir plus haut).
 - Ligne en U : pas de temps de traversée entre les deux branches ; pas de multi-variantes en U.
 - Ligne bilatérale : données de référence P9/P12/P24 de Kim et al. (2000) non reproduites ici (tableaux non

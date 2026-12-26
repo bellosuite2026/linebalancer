@@ -30,14 +30,15 @@ from fastapi.responses import Response
 
 from api import exports
 from api.auth import AuthError, Principal, SupabaseAuth
-from api.conversion import run_balance, run_min_cycle
+from api.conversion import run_algorithm_request, run_balance, run_min_cycle
 from api.jobs import JobQueue
 from api.schemas import (
-    BalanceRequest, JobKind, LineCreate, MinCycleRequest, OrgCreate, ProblemIn, ProblemSave,
+    AlgorithmRunRequest, BalanceRequest, JobKind, LineCreate, MinCycleRequest, OrgCreate, ProblemIn, ProblemSave,
     RunCreate, SolverName,
 )
 from api.settings import Settings
 from api.store import StoreError, SupabaseStore
+from engine.solvers import list_algorithms
 
 log = logging.getLogger("tlb.api")
 
@@ -177,11 +178,22 @@ def register(app: FastAPI, settings: Settings, queue: JobQueue,
             problem_id = uuid_or_404(body.problem_id, "Gamme")
             row = call(store.get_problem, p.token, org_id, problem_id)
             problem = ProblemIn.model_validate(row["payload"])
+            if body.algorithm and isinstance(row.get("payload"), dict):
+                body.problem_raw = row["payload"]
         elif body.problem is not None:
             problem = body.problem
         else:
             raise HTTPException(422, "Fournir « problem_id » ou « problem ».")
-        check_problem(problem, plan, body.solver)
+        spec = None
+        if body.algorithm:
+            if body.kind != JobKind.balance:
+                raise HTTPException(422, "« algorithm » n'est accepté que pour kind=balance.")
+            spec = next((a for a in list_algorithms() if a["name"] == body.algorithm), None)
+            if spec is None:
+                raise HTTPException(422, f"Algorithme inconnu « {body.algorithm} ».")
+            if not spec.get("available", True):
+                raise HTTPException(503, f"Algorithme « {body.algorithm} » indisponible sur ce serveur.")
+        check_problem(problem, plan, SolverName.cp_sat if spec and spec.get("requires_ortools") else body.solver)
         if problem_id is None and body.save_problem:
             line_id = uuid_or_404(body.line_id, "Ligne") if body.line_id else None
             problem_id = call(store.create_problem, p.token, org_id, p.user_id,
@@ -190,6 +202,9 @@ def register(app: FastAPI, settings: Settings, queue: JobQueue,
         params = {"time_limit_seconds": body.time_limit_seconds}
         if body.kind == JobKind.min_cycle:
             params["precision"] = body.precision
+        if body.algorithm:
+            params["algorithm"] = body.algorithm
+            params["algorithm_params"] = dict(body.params)
         run = call(store.create_run, p.token, org_id, p.user_id, kind=body.kind.value,
                    solver=body.solver.value, params=params, problem_id=problem_id)
 
@@ -198,7 +213,16 @@ def register(app: FastAPI, settings: Settings, queue: JobQueue,
         def work() -> dict:
             safe_update(token, run_id, {"status": "running", "started_at": _now()})
             try:
-                if body.kind == JobKind.balance:
+                if body.algorithm:
+                    raw = body.problem_raw if body.problem_raw is not None else problem.model_dump()
+                    ares = run_algorithm_request(AlgorithmRunRequest(algorithm=body.algorithm, problem=raw,
+                                                                     params=dict(body.params)), cap)
+                    res = ares.result
+                    out = {**res.model_dump(), "algorithm": ares.algorithm, "extra": ares.extra}
+                    summary = {"success": res.success, "compliant": res.compliant,
+                               "stations_used": res.stations_used,
+                               "actual_cycle_time": res.actual_cycle_time, "efficiency": res.efficiency}
+                elif body.kind == JobKind.balance:
                     res = run_balance(BalanceRequest(problem=problem, solver=body.solver,
                                                      time_limit_seconds=body.time_limit_seconds), cap)
                     out = res.model_dump()
@@ -225,7 +249,10 @@ def register(app: FastAPI, settings: Settings, queue: JobQueue,
             return out
 
         queue.submit(body.kind.value, org_id, work)
-        return {**run, "problem_id": problem_id}
+        out = {**run, "problem_id": problem_id}
+        if body.algorithm:
+            out["algorithm"] = body.algorithm
+        return out
 
     def safe_update(token: str, run_id: str, fields: dict) -> None:
         try:

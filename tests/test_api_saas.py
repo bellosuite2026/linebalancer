@@ -232,6 +232,65 @@ def test_run_lifecycle(ctx):
     assert r2.status_code == 202
 
 
+def _wait_run(c, org, rid, h):
+    for _ in range(200):
+        d = c.get(f"/v1/orgs/{org}/runs/{rid}", headers=h).json()
+        if d["status"] in ("done", "failed"):
+            return d
+        time.sleep(0.05)
+    return d
+
+
+def test_run_with_algorithm_saved_and_returned(ctx):
+    c, store, A, _ = ctx
+    org = c.post("/v1/orgs", json={"name": "Atelier A"}, headers=A).json()["id"]
+    body = {"problem": PROBLEM, "algorithm": "comsoal", "params": {"iterations": 5, "seed": 3}}
+    r = c.post(f"/v1/orgs/{org}/runs", json=body, headers=A)
+    assert r.status_code == 202
+    j = r.json()
+    assert j["algorithm"] == "comsoal" and j["solver"] == "rpw"
+    assert j["params"]["algorithm"] == "comsoal" and j["params"]["algorithm_params"] == {"iterations": 5, "seed": 3}
+    d = _wait_run(c, org, j["id"], A)
+    assert d["status"] == "done" and d["result"]["success"] and d["result"]["algorithm"] == "comsoal"
+    assert "extra" in d["result"] and d["params"]["algorithm"] == "comsoal"
+    listed = c.get(f"/v1/orgs/{org}/runs", headers=A).json()
+    assert listed[0]["params"]["algorithm_params"]["seed"] == 3
+
+
+def test_run_with_algorithm_keeps_extra_problem_fields(ctx):
+    c, store, A, _ = ctx
+    org = c.post("/v1/orgs", json={"name": "Atelier A"}, headers=A).json()["id"]
+    prob = {**PROBLEM, "operations": [{**o, "side": s} for o, s in zip(PROBLEM["operations"], ["L", "R", "E"])]}
+    r = c.post(f"/v1/orgs/{org}/runs", json={"problem": prob, "algorithm": "two_sided",
+                                             "params": {"time_limit_seconds": 2}}, headers=A)
+    assert r.status_code == 202
+    d = _wait_run(c, org, r.json()["id"], A)
+    assert d["status"] == "done", d.get("error")
+    sides = {s.get("side") for s in d["result"]["station_details"]}
+    assert "positions" in d["result"]["extra"] and sides & {"L", "R"}
+
+
+def test_run_without_algorithm_unchanged(ctx):
+    c, store, A, _ = ctx
+    org = c.post("/v1/orgs", json={"name": "Atelier A"}, headers=A).json()["id"]
+    j = c.post(f"/v1/orgs/{org}/runs", json={"problem": PROBLEM}, headers=A).json()
+    assert "algorithm" not in j and j["params"] == {"time_limit_seconds": 10}
+    d = _wait_run(c, org, j["id"], A)
+    assert "algorithm" not in d["result"] and "extra" not in d["result"]
+
+
+def test_run_algorithm_errors(ctx):
+    c, store, A, _ = ctx
+    org = c.post("/v1/orgs", json={"name": "Atelier A"}, headers=A).json()["id"]
+    assert c.post(f"/v1/orgs/{org}/runs", json={"problem": PROBLEM, "algorithm": "nope"},
+                  headers=A).status_code == 422
+    assert c.post(f"/v1/orgs/{org}/runs", json={"problem": PROBLEM, "algorithm": "lcr", "kind": "min_cycle"},
+                  headers=A).status_code == 422
+    # un client ne peut pas injecter la gamme brute interne
+    r = c.post(f"/v1/orgs/{org}/runs", json={"problem": PROBLEM, "problem_raw": {"x": 1}}, headers=A)
+    assert r.status_code == 202 and "algorithm" not in r.json()
+
+
 def test_plan_operation_cap(ctx):
     c, _s, A, _B = ctx
     org = c.post("/v1/orgs", json={"name": "Atelier A"}, headers=A).json()["id"]

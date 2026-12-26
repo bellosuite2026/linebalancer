@@ -6,7 +6,7 @@ from enum import Enum
 from typing import Any, Literal, Optional
 from uuid import UUID
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 
 class OperationIn(BaseModel):
@@ -196,6 +196,24 @@ class RunCreate(BaseModel):
     save_problem: bool = True
     time_limit_seconds: int = Field(default=10, ge=1)
     precision: float = Field(default=0.05, gt=0, le=1, description="min_cycle uniquement")
+    algorithm: Optional[str] = Field(default=None, description="Facultatif (kind=balance) : algorithme du "
+                                     "catalogue (GET /v1/algorithms). Absent = `solver`, comportement historique. "
+                                     "Enregistré dans params.algorithm du calcul.")
+    params: dict[str, Any] = Field(default_factory=dict, description="Paramètres de l'algorithme, "
+                                   "enregistrés dans params.algorithm_params")
+    problem_raw: Optional[dict[str, Any]] = Field(default=None, exclude=True,
+                                                  description="Interne : gamme brute (variantes, côtés)")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _keep_raw_problem(cls, data: Any) -> Any:
+        # Les champs hors ProblemIn (variants, variant_times, side…) servent aux algorithmes du catalogue.
+        if not isinstance(data, dict):
+            return data
+        data = {k: v for k, v in data.items() if k != "problem_raw"}   # champ interne, jamais fourni
+        if data.get("algorithm") and isinstance(data.get("problem"), dict):
+            data["problem_raw"] = data["problem"]
+        return data
 
 
 # ---------------------------------------------------------------- Suivi de production (tablette)
