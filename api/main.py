@@ -3,6 +3,8 @@
 Routes v1 :
   GET  /health                      état + solveurs disponibles
   GET  /v1/solvers
+  GET  /v1/algorithms              catalogue d'algorithmes (secteurs, paramètres)
+  POST /v1/algorithms/run          exécute un algorithme du catalogue (gamme + paramètres)
   POST /v1/import/{sam|workstations|workers}   fichier -> JSON
   POST /v1/import/problem           3 fichiers + cadence -> problème + diagnostic
   POST /v1/precheck                 diagnostic de faisabilité
@@ -25,16 +27,16 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
 
-from engine.solvers import registry
+from engine.solvers import list_algorithms, registry
 
 from api import __version__
 from api.conversion import (
-    operations_out, parse_upload, run_balance, run_min_cycle, run_precheck,
+    operations_out, parse_upload, run_algorithm_request, run_balance, run_min_cycle, run_precheck,
     workers_out, workstations_out,
 )
 from api.jobs import JobQueue
 from api.schemas import (
-    BalanceRequest, ImportOut, JobKind, JobOut, JobRequest, MinCycleOut, MinCycleRequest,
+    AlgorithmRunOut, AlgorithmRunRequest, BalanceRequest, ImportOut, JobKind, JobOut, JobRequest, MinCycleOut, MinCycleRequest,
     PrecheckOut, ProblemIn, ResultOut,
 )
 from api.settings import Settings
@@ -105,6 +107,22 @@ def create_app(settings: Optional[Settings] = None, *, auth=None, store=None) ->
         return [{"name": n, "description": registry.get(n).description,
                  "available": registry.is_available(n)} for n in registry.names()]
 
+    @app.get("/v1/algorithms")
+    def algorithms(_t: str = Depends(tenant)):
+        return list_algorithms()
+
+    @app.post("/v1/algorithms/run", response_model=AlgorithmRunOut)
+    async def algorithms_run(req: AlgorithmRunRequest, _t: str = Depends(tenant)):
+        ops = req.problem.get("operations") if isinstance(req.problem, dict) else None
+        if isinstance(ops, list) and len(ops) > settings.max_operations:
+            raise HTTPException(413, f"Trop d'opérations ({len(ops)} > {settings.max_operations}).")
+        try:
+            return await run_in_threadpool(run_algorithm_request, req, settings.sync_time_limit)
+        except (KeyError, ValueError) as e:
+            raise HTTPException(422, str(e).strip("'\""))
+        except RuntimeError as e:
+            raise HTTPException(503, str(e))
+
     # --- Import ---------------------------------------------------------------
     @app.post("/v1/import/sam")
     async def import_sam(file: UploadFile = File(...), _t: str = Depends(tenant)):
@@ -151,6 +169,10 @@ def create_app(settings: Optional[Settings] = None, *, auth=None, store=None) ->
             return await run_in_threadpool(run_balance, req, settings.sync_time_limit)
         except RuntimeError as e:
             raise HTTPException(503, str(e))
+        except (KeyError, ValueError) as e:
+            if req.algorithm is None:
+                raise
+            raise HTTPException(422, str(e).strip("'\""))
 
     @app.post("/v1/balance", response_model=ResultOut)
     async def balance(req: BalanceRequest, _t: str = Depends(tenant)):

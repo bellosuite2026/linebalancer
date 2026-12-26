@@ -139,7 +139,12 @@ def find_min_cycle(problem: LineBalancingProblem, solver: str = "rpw",
     return round(best_c, 3), best
 
 
+# --- Catalogue étendu (lot P2-b) : algorithmes par secteur, appelés par nom -------
+# Le registre historique ci-dessus (rpw, cp_sat) n'est pas modifié.
+from engine.solvers.catalog import ALGORITHMS, list_algorithms, run_algorithm  # noqa: E402
+
 __all__ = [
+    "ALGORITHMS", "list_algorithms", "run_algorithm",
     "find_min_cycle",
     "SolverRegistry", "registry", "solve",
     "solve_rpw", "solve_cp_sat", "ORTOOLS_AVAILABLE",

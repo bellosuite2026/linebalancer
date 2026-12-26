@@ -12,10 +12,10 @@ from typing import Any
 from engine.diagnostics import line_kpis, precheck, validate_result
 from engine.models import LineBalancingProblem, Operation, Worker, Workstation, BalancingResult
 from engine.parsers import parse_sam_file, parse_workers_file, parse_workstations_file
-from engine.solvers import find_min_cycle, registry
+from engine.solvers import find_min_cycle, registry, run_algorithm
 
 from api.schemas import (
-    BalanceRequest, IssueOut, MinCycleOut, MinCycleRequest, OperationIn, PrecheckOut,
+    AlgorithmRunOut, AlgorithmRunRequest, BalanceRequest, IssueOut, MinCycleOut, MinCycleRequest, OperationIn, PrecheckOut,
     ProblemIn, ResultOut, WorkerIn, WorkstationIn,
 )
 
@@ -141,6 +141,11 @@ def _solver_options(solver: str, time_limit: int, max_stations) -> dict:
 
 
 def run_balance(req: BalanceRequest, time_cap: int) -> ResultOut:
+    if req.algorithm is not None:
+        prob = to_engine_problem(req.problem)
+        params = dict(req.params)
+        r, _ = run_algorithm(req.algorithm, prob, params, time_cap=time_cap)
+        return result_out(r.problem or prob, r)
     solver = req.solver.value
     if not registry.is_available(solver):
         raise RuntimeError(f"Solveur « {solver} » indisponible sur ce serveur.")
@@ -160,3 +165,11 @@ def run_min_cycle(req: MinCycleRequest, time_cap: int) -> MinCycleOut:
     if cycle is None or r is None:
         return MinCycleOut(found=False, min_cycle_time=None, result=None)
     return MinCycleOut(found=True, min_cycle_time=cycle, result=result_out(r.problem, r))
+
+
+def run_algorithm_request(req: AlgorithmRunRequest, time_cap: int) -> AlgorithmRunOut:
+    """Catalogue d'algorithmes : la gamme brute garde ses champs en plus (variantes, côtés)."""
+    p = ProblemIn.model_validate(req.problem)
+    prob = to_engine_problem(p)
+    r, extra = run_algorithm(req.algorithm, prob, dict(req.params), time_cap=time_cap, problem_extra=req.problem)
+    return AlgorithmRunOut(algorithm=req.algorithm, result=result_out(r.problem or prob, r), extra=_clean(extra))

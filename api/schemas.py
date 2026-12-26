@@ -68,6 +68,25 @@ class BalanceRequest(BaseModel):
     problem: ProblemIn
     solver: SolverName = SolverName.rpw
     time_limit_seconds: int = Field(default=10, ge=1, description="CP-SAT uniquement")
+    algorithm: Optional[str] = Field(default=None, description="Facultatif : algorithme du catalogue "
+                                     "(GET /v1/algorithms). Absent = `solver`, comportement historique.")
+    params: dict[str, Any] = Field(default_factory=dict, description="Paramètres de l'algorithme (catalogue)")
+
+
+class AlgorithmRunRequest(BaseModel):
+    """Gamme au format ProblemIn ; les champs en plus (variants, operations[].variant_times,
+    mixed_model_mode, variant_tolerance, operations[].side) sont lus par les algorithmes qui
+    en ont besoin."""
+    algorithm: str
+    problem: dict[str, Any]
+    params: dict[str, Any] = Field(default_factory=dict)
+
+
+class AlgorithmRunOut(BaseModel):
+    algorithm: str
+    result: "ResultOut"
+    extra: dict[str, Any] = Field(default_factory=dict, description="Données propres à l'algorithme "
+                                  "(analyse par variante, séquence, positions…)")
 
 
 class MinCycleRequest(BaseModel):
@@ -109,6 +128,9 @@ class ResultOut(BaseModel):
     warnings: list[str]
     error_message: str = ""
     violations: list[IssueOut] = []
+
+
+AlgorithmRunOut.model_rebuild()
 
 
 class MinCycleOut(BaseModel):
