@@ -1,0 +1,288 @@
+{
+ "_comment": "Faisceau de porte avant FPA-01 : exemple fictif du modèle de collecte câblage (temps en secondes, takt 45 s = 2 × 450 min / 1 200 faisceaux). Même jeu que test/support/mixed_samples.dart de l'application Flutter.",
+ "name": "FPA-01 porte avant",
+ "target_cycle_time": 45,
+ "operations": [
+  {
+   "id": "OP10",
+   "name": "OP10",
+   "duration": 18,
+   "predecessors": [],
+   "variant_times": {
+    "BASE": 18,
+    "CONF": 18,
+    "PREM": 18
+   }
+  },
+  {
+   "id": "OP20",
+   "name": "OP20",
+   "duration": 12,
+   "predecessors": [],
+   "variant_times": {
+    "BASE": 12,
+    "CONF": 12,
+    "PREM": 12
+   }
+  },
+  {
+   "id": "OP30",
+   "name": "OP30",
+   "duration": 15,
+   "predecessors": [],
+   "variant_times": {
+    "BASE": 15,
+    "CONF": 15,
+    "PREM": 15
+   }
+  },
+  {
+   "id": "OP40",
+   "name": "OP40",
+   "duration": 8,
+   "predecessors": [],
+   "variant_times": {
+    "BASE": 0.0,
+    "CONF": 0.0,
+    "PREM": 8
+   }
+  },
+  {
+   "id": "OP50",
+   "name": "OP50",
+   "duration": 25,
+   "predecessors": [
+    "OP10",
+    "OP20"
+   ],
+   "variant_times": {
+    "BASE": 0.0,
+    "CONF": 25,
+    "PREM": 25
+   }
+  },
+  {
+   "id": "OP60",
+   "name": "OP60",
+   "duration": 40,
+   "predecessors": [
+    "OP10",
+    "OP20",
+    "OP30"
+   ],
+   "variant_times": {
+    "BASE": 40,
+    "CONF": 40,
+    "PREM": 40
+   }
+  },
+  {
+   "id": "OP70",
+   "name": "OP70",
+   "duration": 45,
+   "predecessors": [
+    "OP60"
+   ],
+   "variant_times": {
+    "BASE": 45,
+    "CONF": 45,
+    "PREM": 45
+   }
+  },
+  {
+   "id": "OP80",
+   "name": "OP80",
+   "duration": 15,
+   "predecessors": [
+    "OP40",
+    "OP70"
+   ],
+   "variant_times": {
+    "BASE": 0.0,
+    "CONF": 0.0,
+    "PREM": 15
+   }
+  },
+  {
+   "id": "OP90",
+   "name": "OP90",
+   "duration": 20,
+   "predecessors": [
+    "OP60"
+   ],
+   "variant_times": {
+    "BASE": 0.0,
+    "CONF": 20,
+    "PREM": 20
+   }
+  },
+  {
+   "id": "OP100",
+   "name": "OP100",
+   "duration": 22,
+   "predecessors": [
+    "OP90",
+    "OP50"
+   ],
+   "variant_times": {
+    "BASE": 0.0,
+    "CONF": 22,
+    "PREM": 22
+   }
+  },
+  {
+   "id": "OP110",
+   "name": "OP110",
+   "duration": 14,
+   "predecessors": [
+    "OP60"
+   ],
+   "variant_times": {
+    "BASE": 0.0,
+    "CONF": 0.0,
+    "PREM": 14
+   }
+  },
+  {
+   "id": "OP120",
+   "name": "OP120",
+   "duration": 42,
+   "predecessors": [
+    "OP70"
+   ],
+   "variant_times": {
+    "BASE": 42,
+    "CONF": 42,
+    "PREM": 42
+   }
+  },
+  {
+   "id": "OP130",
+   "name": "OP130",
+   "duration": 30,
+   "predecessors": [
+    "OP80",
+    "OP100",
+    "OP110",
+    "OP120"
+   ],
+   "variant_times": {
+    "BASE": 30,
+    "CONF": 34,
+    "PREM": 40
+   }
+  },
+  {
+   "id": "OP140",
+   "name": "OP140",
+   "duration": 25,
+   "predecessors": [
+    "OP120"
+   ],
+   "variant_times": {
+    "BASE": 25,
+    "CONF": 25,
+    "PREM": 25
+   }
+  },
+  {
+   "id": "OP150",
+   "name": "OP150",
+   "duration": 18,
+   "predecessors": [
+    "OP140"
+   ],
+   "variant_times": {
+    "BASE": 18,
+    "CONF": 18,
+    "PREM": 18
+   }
+  },
+  {
+   "id": "OP160",
+   "name": "OP160",
+   "duration": 20,
+   "predecessors": [
+    "OP130"
+   ],
+   "variant_times": {
+    "BASE": 20,
+    "CONF": 20,
+    "PREM": 26
+   }
+  },
+  {
+   "id": "OP170",
+   "name": "OP170",
+   "duration": 8,
+   "predecessors": [
+    "OP160"
+   ],
+   "variant_times": {
+    "BASE": 8,
+    "CONF": 8,
+    "PREM": 8
+   }
+  },
+  {
+   "id": "OP180",
+   "name": "OP180",
+   "duration": 30,
+   "predecessors": [
+    "OP150",
+    "OP160",
+    "OP170"
+   ],
+   "variant_times": {
+    "BASE": 30,
+    "CONF": 30,
+    "PREM": 30
+   }
+  },
+  {
+   "id": "OP190",
+   "name": "OP190",
+   "duration": 20,
+   "predecessors": [
+    "OP180"
+   ],
+   "variant_times": {
+    "BASE": 20,
+    "CONF": 20,
+    "PREM": 20
+   }
+  },
+  {
+   "id": "OP200",
+   "name": "OP200",
+   "duration": 15,
+   "predecessors": [
+    "OP190"
+   ],
+   "variant_times": {
+    "BASE": 15,
+    "CONF": 15,
+    "PREM": 15
+   }
+  }
+ ],
+ "variants": [
+  {
+   "id": "BASE",
+   "name": "Sans options",
+   "demand": 600
+  },
+  {
+   "id": "CONF",
+   "name": "Lève-vitre + rétro électriques",
+   "demand": 420
+  },
+  {
+   "id": "PREM",
+   "name": "+ haut-parleur + éclairage",
+   "demand": 180
+  }
+ ],
+ "mixed_model_mode": "par_variante",
+ "variant_tolerance": 1.0
+}
