@@ -10,7 +10,7 @@ from __future__ import annotations
 import math
 import time
 from dataclasses import dataclass, field
-from typing import Optional, Dict, List, Set
+from typing import Callable, Optional, Dict, List, Set
 from collections import defaultdict, Counter
 
 from engine.diagnostics import precheck, parallel_replicas, line_kpis, validate_result
@@ -32,6 +32,10 @@ class RPWSolver:
     max_stations: Optional[int] = None
     reserve_slack: bool = True   # crédite la place restante de la station dans la réserve de postes
     reserve_margin: int = 0      # postes de réserve gardés en plus pour chaque type de machine
+    # Règle de priorité facultative (problème développé -> {op_id: priorité comparable}).
+    # None = poids positionnel RPW (comportement historique, inchangé).
+    priority_rule: Optional[Callable[[LineBalancingProblem], Dict[str, object]]] = None
+    solver_label: str = "RPW"
     
     def __post_init__(self):
         self.original = self.problem
@@ -116,7 +120,7 @@ class RPWSolver:
         strict_sec = (P.section_policy or "prefer").lower() == "strict"
         legacy_parallel = (P.split_mode or "share").lower() == "parallel"
         ops = self.ops
-        rpw = self.compute_rpw()
+        rpw = self.priority_rule(P) if self.priority_rule is not None else self.compute_rpw()
 
         has_ws = any(ws.available for ws in P.workstations)
         remaining = Counter(ws.machine_type for ws in P.workstations if ws.available)
@@ -251,7 +255,7 @@ class RPWSolver:
         durations = {o.id: o.duration for o in P.operations}
         op_assign, split_msgs = collapse_details(station_details, self.origin, durations)
 
-        warnings = ["Solution RPW (heuristique) - non garantie optimale"]
+        warnings = [f"Solution {self.solver_label} (heuristique) - non garantie optimale"]
         self._assign_resources(station_details, op_assign, warnings)
         warnings.extend(split_msgs)
 
@@ -273,7 +277,7 @@ class RPWSolver:
         return BalancingResult(
             problem=prob,
             success=ok,
-            solver_used="RPW",
+            solver_used=self.solver_label,
             solve_time_seconds=time.time() - start_time,
             status="FEASIBLE" if ok else "INFEASIBLE_CONSTRAINTS",
             stations_used=len(station_details),
@@ -301,6 +305,14 @@ def solve_rpw(problem: LineBalancingProblem, max_stations: Optional[int] = None)
     avec des variantes plus prudentes (réserve de postes stricte, sections
     strictes, puis 1 machine par station = ancien comportement) et la meilleure
     solution conforme est retenue (moins d'opérateurs, puis meilleure efficacité)."""
+    return solve_with_priority(problem, None, max_stations)
+
+
+def solve_with_priority(problem: LineBalancingProblem,
+                        priority_rule: Optional[Callable[[LineBalancingProblem], Dict[str, object]]],
+                        max_stations: Optional[int] = None, solver_label: str = "RPW") -> BalancingResult:
+    """Construction gloutonne textile (multi-machines, partage, sections, ouvriers)
+    pilotée par une règle de priorité quelconque ; `priority_rule=None` = RPW."""
     import copy as _copy
     variants = [({}, True, 0)]
     if (problem.max_machines_per_station or 1) > 1:
@@ -314,7 +326,8 @@ def solve_rpw(problem: LineBalancingProblem, max_stations: Optional[int] = None)
             p = _copy.copy(problem)
             for k, v in attrs.items():
                 setattr(p, k, v)
-        r = RPWSolver(p, max_stations, reserve_slack=slack, reserve_margin=margin).solve()
+        r = RPWSolver(p, max_stations, reserve_slack=slack, reserve_margin=margin,
+                      priority_rule=priority_rule, solver_label=solver_label).solve()
         r.problem = problem
         first = first or r
         if r.success:
