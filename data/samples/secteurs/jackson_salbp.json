@@ -1,0 +1,96 @@
+{
+ "_comment": "Jackson (1956), 11 tâches — jeu de référence SALBP de Scholl (1993), fichier JACKSON.IN2. Optima SALBP-1 publiés : c=7→8, 9→6, 10→5, 13→4, 14→4, 21→3 postes.",
+ "name": "JACKSON",
+ "target_cycle_time": 10,
+ "operations": [
+  {
+   "id": "1",
+   "name": "T1",
+   "duration": 6,
+   "predecessors": []
+  },
+  {
+   "id": "2",
+   "name": "T2",
+   "duration": 2,
+   "predecessors": [
+    "1"
+   ]
+  },
+  {
+   "id": "3",
+   "name": "T3",
+   "duration": 5,
+   "predecessors": [
+    "1"
+   ]
+  },
+  {
+   "id": "4",
+   "name": "T4",
+   "duration": 7,
+   "predecessors": [
+    "1"
+   ]
+  },
+  {
+   "id": "5",
+   "name": "T5",
+   "duration": 1,
+   "predecessors": [
+    "1"
+   ]
+  },
+  {
+   "id": "6",
+   "name": "T6",
+   "duration": 2,
+   "predecessors": [
+    "2"
+   ]
+  },
+  {
+   "id": "7",
+   "name": "T7",
+   "duration": 3,
+   "predecessors": [
+    "3",
+    "4",
+    "5"
+   ]
+  },
+  {
+   "id": "8",
+   "name": "T8",
+   "duration": 6,
+   "predecessors": [
+    "6"
+   ]
+  },
+  {
+   "id": "9",
+   "name": "T9",
+   "duration": 5,
+   "predecessors": [
+    "7"
+   ]
+  },
+  {
+   "id": "10",
+   "name": "T10",
+   "duration": 5,
+   "predecessors": [
+    "8"
+   ]
+  },
+  {
+   "id": "11",
+   "name": "T11",
+   "duration": 4,
+   "predecessors": [
+    "9",
+    "10"
+   ]
+  }
+ ]
+}

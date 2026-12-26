@@ -1,0 +1,97 @@
+{
+ "_comment": "Exemple fictif : faisceau monté sur une planche accessible des deux côtés (côté L/R imposé ou E libre), temps en minutes. Illustration TALBP (Bartholdi 1993 ; Kim, Kim & Kim 2000).",
+ "name": "Faisceau planche bilatérale (exemple)",
+ "target_cycle_time": 6,
+ "operations": [
+  {
+   "id": "A",
+   "name": "Pose planche gauche, connecteurs portière",
+   "duration": 4,
+   "predecessors": [],
+   "side": "L"
+  },
+  {
+   "id": "B",
+   "name": "Pose planche droite, connecteurs tableau",
+   "duration": 3,
+   "predecessors": [],
+   "side": "R"
+  },
+  {
+   "id": "C",
+   "name": "Clipsage tronc principal",
+   "duration": 2,
+   "predecessors": [
+    "A"
+   ],
+   "side": "E"
+  },
+  {
+   "id": "D",
+   "name": "Routage dérivation centrale",
+   "duration": 3,
+   "predecessors": [
+    "A",
+    "B"
+   ],
+   "side": "E"
+  },
+  {
+   "id": "E",
+   "name": "Pose passe-fil droit",
+   "duration": 2,
+   "predecessors": [
+    "B"
+   ],
+   "side": "R"
+  },
+  {
+   "id": "F",
+   "name": "Rubanage branche gauche",
+   "duration": 4,
+   "predecessors": [
+    "C"
+   ],
+   "side": "L"
+  },
+  {
+   "id": "G",
+   "name": "Pose agrafes et gaines",
+   "duration": 3,
+   "predecessors": [
+    "D",
+    "E"
+   ],
+   "side": "E"
+  },
+  {
+   "id": "H",
+   "name": "Rubanage branche droite",
+   "duration": 2,
+   "predecessors": [
+    "E"
+   ],
+   "side": "R"
+  },
+  {
+   "id": "I",
+   "name": "Contrôle continuité",
+   "duration": 3,
+   "predecessors": [
+    "F",
+    "G"
+   ],
+   "side": "E"
+  },
+  {
+   "id": "J",
+   "name": "Étiquetage et dépose",
+   "duration": 2,
+   "predecessors": [
+    "H",
+    "I"
+   ],
+   "side": "E"
+  }
+ ]
+}

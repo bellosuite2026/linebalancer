@@ -184,9 +184,9 @@ def _salbp1(problem, layout, tl, workers, seed, label, t0):
     return build_result(problem, exp, origin, stations, label, status, t0, warn)
 
 
-def _salbp2(problem, layout, N, tl, workers, seed, label, t0, quiet=False):
-    ops = problem.operations
-    origin = {o.id: o.id for o in ops}
+def _salbp2(problem, layout, N, tl, workers, seed, label, t0, expanded=None):
+    exp, origin = expanded or (problem, {o.id: o.id for o in problem.operations})
+    ops = exp.operations
     total = sum(to_int(o.duration) for o in ops)
     lo = max(max(to_int(o.duration) for o in ops), math.ceil(total / N))
     m, x, y, c, so = _build(ops, N, layout, None, cycle_bounds=(lo, max(lo, total)), max_n=N)
@@ -199,17 +199,19 @@ def _salbp2(problem, layout, N, tl, workers, seed, label, t0, quiet=False):
     cyc = s.Value(c) / 1000.0
     stations = _stations(s, x, N, so, ops, layout == "u")
     warn = [f"{label} : cadence minimale {cyc:g} pour {N} postes ({status.lower()})"]
-    return build_result(problem, problem, origin, stations, label, status, t0, warn, cycle=cyc)
+    return build_result(problem, exp, origin, stations, label, status, t0, warn, cycle=cyc)
 
 
 def _salbpe(problem, layout, tl, workers, seed, label, t0):
     """Cadence maximale = cadence cible de la gamme (demande) ; nombre de postes entre la
     borne ⌈Σt / cadence⌉ et la borne gloutonne à cette cadence (ou `max_stations`)."""
-    ops = problem.operations
+    exp, origin = expand_problem(problem)   # opérations > cadence cible : parts (mode share)
+    ops = exp.operations
     total = sum(o.duration for o in ops)
     cmax = problem.target_cycle_time
     if max(o.duration for o in ops) > cmax + 1e-9:
-        return failed_result(problem, label, "INFEASIBLE", t0, "Une opération dépasse la cadence maximale")
+        return failed_result(problem, label, "INFEASIBLE", t0,
+                             "Une opération dépasse la cadence maximale (mode parallel non géré par ce solveur)")
     n_lo = max(1, math.ceil(total / cmax - 1e-9))
     n_hi = greedy_stations(ops, cmax)
     if problem.max_stations:
@@ -221,7 +223,7 @@ def _salbpe(problem, layout, tl, workers, seed, label, t0):
     for N in cands:
         if time.time() - t0 > tl:
             break
-        r = _salbp2(problem, layout, N, per, workers, seed, label, time.time())
+        r = _salbp2(problem, layout, N, per, workers, seed, label, time.time(), expanded=(exp, origin))
         if not r.success or r.problem.target_cycle_time > cmax + 1e-9:
             continue
         cyc = r.problem.target_cycle_time
