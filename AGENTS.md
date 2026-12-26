@@ -26,6 +26,7 @@ python scripts/balance.py --sam data/samples/... --cycle-time 1.5 --solver rpw
 
 - `engine/` : logique métier pure (modèles, solveurs, parsers, adaptateurs). **Aucune dépendance GUI.**
   - `engine/resources.py` (v2.2) : postes multi-machines, fractionnement des opérations > cadence (parts + reliquat), affectation des postes et des ouvriers (compétences + rendement, méthode hongroise). Partagé par RPW et CP-SAT. Options du problème : `max_machines_per_station` (3), `machine_change_time` (0), `section_policy` (prefer|strict), `split_mode` (share|parallel) ; `Worker.skill_levels` = matrice de polyvalence. Voir `docs/saas/RECHERCHE_ALGO.md`.
+  - Catalogue d'algorithmes (lot P2-b, `docs/ALGORITHMES.md`) : `engine/solvers/catalog.py` (`ALGORITHMS`, `run_algorithm`), heuristiques LCR / Kilbridge-Wester / COMSOAL / recuit (`heuristics.py`, même construction que RPW via `solve_with_priority`), SALBP-1/2/E et ligne en U (`salbp_cpsat.py`), multi-variantes MMALBP + séquencement (`mixed_cpsat.py`, `engine/mixed_model.py`, parité Flutter), ligne bilatérale (`two_sided.py`). Le registre historique `registry` (rpw, cp_sat) et `solve_rpw` ne changent pas : toute modification doit garder les sorties RPW identiques (contrôle golden).
 - `gui/` : présentation PySide6, découpée par responsabilité :
   - `main.py` — point d'entrée (< 30 lignes)
   - `main_window.py` — MainWindow : composition des vues, coordination (~660 lignes)
@@ -39,7 +40,7 @@ python scripts/balance.py --sam data/samples/... --cycle-time 1.5 --solver rpw
   - `layout_toolbar.py` — outils Implantation 2D
   - `svg_icons.py` — loader d'icônes SVG (machines + UI)
 - `api/` : API FastAPI du SaaS (adaptateur fin, **aucune logique métier** ; dépend de `engine/`, jamais de `gui/`). Lancer : `uvicorn api.main:app --reload`. Doc : `api/README.md`.
-- `tests/` : 72 tests moteur + 20 GUI + `tests/test_engine_multi.py` (moteur v2.2 : multi-machines, partage, ouvriers) + `tests/test_api.py` (API) + `tests/test_api_saas.py` (comptes, hors-ligne).
+- `tests/` : `tests/test_algorithms.py` (catalogue P2-b), 72 tests moteur + 20 GUI + `tests/test_engine_multi.py` (moteur v2.2 : multi-machines, partage, ouvriers) + `tests/test_api.py` (API) + `tests/test_api_saas.py` (comptes, hors-ligne).
 - `supabase/migrations/` : schéma Postgres (ateliers, membres, offres, lignes, gammes, calculs) + RLS. Toute évolution de schéma = nouveau fichier horodaté, jamais de modification d'une migration appliquée.
 - `scripts/e2e_supabase.py` : test de bout en bout contre un vrai projet Supabase ; `scripts/e2e_admin.py` : super admin (/v1/admin/*).
 - `api/routes_production.py` + `api/production.py` + `web/src/pages/Production*.tsx` : suivi de production en direct (sessions depuis un calcul, saisie tablette /production/:id/saisie avec file hors ligne, tableau de bord). `scripts/e2e_production.py`.

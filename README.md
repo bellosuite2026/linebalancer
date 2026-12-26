@@ -236,6 +236,11 @@ python scripts/balance.py --project projects/exemple_projet.json
 - **Objectifs**: Min stations, Min cycle, Max efficacité, Équilibrage
 - **Temps**: 10-60s selon taille (100-300 ops)
 
+### Catalogue étendu (API serveur)
+Heuristiques textiles LCR, Kilbridge-Wester, COMSOAL, recuit simulé ; SALBP-1/2/E exact ; ligne en U ;
+multi-variantes (moyenne / par variante, séquencement) ; ligne bilatérale. `GET /v1/algorithms`,
+`POST /v1/algorithms/run`. Détails, paramètres et banc d'essai : [docs/ALGORITHMES.md](docs/ALGORITHMES.md).
+
 ## Exemples fournis
 
 | Exemple | Opérations | Temps total | Cycle suggéré |

@@ -29,10 +29,12 @@ Docker : `docker build -t tlb-api . && docker run -p 8000:8000 -e TLB_API_KEYS=d
 |---|---|---|
 | GET | `/health` | état, version, solveurs disponibles |
 | GET | `/v1/solvers` | liste des solveurs |
+| GET | `/v1/algorithms` | catalogue d'algorithmes (secteurs, type de problème, paramètres) — voir `docs/ALGORITHMES.md` |
+| POST | `/v1/algorithms/run` | `{algorithm, problem, params}` -> `{algorithm, result, extra}` (multi-variantes, ligne en U, bilatérale, SALBP-2/E…) |
 | POST | `/v1/import/sam` · `/workstations` · `/workers` | fichier (CSV/XLSX/JSON, champ `file`) -> JSON |
 | POST | `/v1/import/problem` | `sam` + `workstations` + `workers` + `target_cycle_time` -> problème + diagnostic |
 | POST | `/v1/precheck` | diagnostic de faisabilité (`ProblemIn`) |
-| POST | `/v1/balance` | équilibrage synchrone `{problem, solver: rpw|cp_sat, time_limit_seconds}` |
+| POST | `/v1/balance` | équilibrage synchrone `{problem, solver: rpw|cp_sat, time_limit_seconds}` ; facultatif `algorithm` + `params` (catalogue) |
 | POST | `/v1/min-cycle` | cadence minimale `{problem, solver, precision}` |
 | POST | `/v1/export/json` | équilibrage -> fichier JSON téléchargeable |
 | POST | `/v1/jobs` | calcul en file `{kind: balance|min_cycle, balance|min_cycle: {...}}` -> 202 + id |
